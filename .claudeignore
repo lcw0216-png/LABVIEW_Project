@@ -1,0 +1,39 @@
+# LabVIEW binaries & compiled artifacts (inspect via MCP tools only)
+*.vi
+*.ctl
+*.vit
+*.ctt
+*.llb
+*.lvlibp
+*.lvbitx
+*.rtexe
+*.lvlps
+*.aliases
+
+# Build outputs & binaries
+builds/
+build/
+*.exe
+*.dll
+*.so
+*.pdb
+
+# Measurement data, logs & media
+data/
+logs/
+*.tdms
+*.tdms_index
+*.lvm
+*.csv
+*.xlsx
+*.png
+*.jpg
+*.bmp
+*.pdf
+*.zip
+
+# System & tool caches
+.git/
+__pycache__/
+.venv/
+node_modules/
