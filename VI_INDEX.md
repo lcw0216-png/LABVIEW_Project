@@ -13,4 +13,4 @@
 | Path | Role | Inputs (Connector Pane) | Outputs (Connector Pane) | Engine / Notes |
 | :--- | :--- | :--- | :--- | :--- |
 | `Main.vi` | Top-level UI & loop | — | — | `pylv_*` only (has SubVIs/UI) |
-| `SubVIs/Scale_Signal.vi` | Linear scaling ($ax+b$) | `raw (DBL)`, `gain (DBL)`, `offset (DBL)`, `error in` | `scaled (DBL)`, `error out` | Standalone (`lvai_generate_vi`) |
+| `SubVIs/Scale_Signal.vi` | Linear scaling ($ax+b$) | `raw (DBL, req)`, `gain (DBL, =1.0)`, `offset (DBL, =0.0)` | `scaled (DBL)` | Standalone (`lvai_generate_vi`, pylabview), pane 4815, no error cluster |
