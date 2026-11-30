@@ -8,6 +8,7 @@
 | Path | Type | Description |
 | :--- | :--- | :--- |
 | `Controls/App_State.ctl` | Enum (TypeDef) | Main state machine states (Init, Run, Stop, Error) |
+| `Controls/AI_Action.ctl` | Enum U16 (Strict TypeDef) | AI action commands (Init, Start, Read, Stop) |
 
 ## VIs
 | Path | Role | Inputs (Connector Pane) | Outputs (Connector Pane) | Engine / Notes |
