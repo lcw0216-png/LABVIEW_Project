@@ -5,3 +5,4 @@ data/
 CLAUDE.local.md
 Logs/
 .mcp.json
+*.UserState/
