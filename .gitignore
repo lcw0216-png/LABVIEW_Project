@@ -2,4 +2,6 @@ builds/
 data/
 *.lvlibp
 .claude/settings.local.json
+CLAUDE.local.md
+Logs/
 .mcp.json
