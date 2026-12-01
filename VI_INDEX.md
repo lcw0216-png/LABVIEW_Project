@@ -30,3 +30,30 @@
 | `AI DAQ md test/AI_DAQ_128ch.lvproj` | Project | Controls + SubVIs folders (hand-written, opened OK in LV2026) |
 | `AI DAQ md test/SubVIs/Acquire_Step.vi` | VI | In: `Task 1 (Master) (req)`, `Task 2 (Slave) (req)`, `AI Settings (AI_Settings.ctl)`, `Ch Config [128] (req)`, `error in (req)`, `blink phase`, `logging`, `log selection [128]`, `graph notifier (Notifier ref)` / Out: `Ch Config out [128]`, `graph data [M x N]`, `graph names [M]`, `error out`. DAQ_Read->Scale->Limit->Select(Graph)->Send Notification; if logging Select(Save of snapshot)->TDMS_Logger Write. pane 4833, pylabview. coercion dots clean (TDMS command const fixed by hand) |
 | `AI DAQ md test/Main.vi` | Top-level UI + SM | No pane. UI loop: Event Structure (Settings/Start/Stop/Save Data/Graph/Exit/Panel Close?) -> enqueue Main_State (queue AI_Main_States). SM loop: Dequeue, error forces Error; SR T1,T2,SET,RUN,LOG,BLINK,LOGSEL,ERR; Acquire re-enqueues; Channels 16x8 via Property Node Value; Graph_Popup via Run VI (no wait); notifier AI_Graph. pylabview events. TODO: 4 enum consts in nested cases still plain (coercion dots); BD 4272x888 over budget; FP layout/style manual |
+
+## AI_DAQ_md_test_Ver2 (128ch, 2x cDAQ-9178 + 16x NI 9203, company folder layout v0.6.1)
+<!-- All VIs: pane 4833, error in (11) / error out (15), error-in bypass, icon + English VI description. Generated with pylabview except TDMS_Logger (gRPC). -->
+| Path | Type | Description |
+| :--- | :--- | :--- |
+| `AI_DAQ_md_test_Ver2/AI_DAQ_128ch_Ver2.lvproj` | Project | VIs/{Controls,Instruments,Sub_VIs,Test_VIs} + Main.vi; TDMS default folder `Logs/Data` (git-ignored) |
+| `VIs/Controls/(Ctrl)Main_State.ctl` | Enum U16 (TypeDef) | Init, Idle, Config, Config Update, Start, Acquire, Log Toggle, Graph Popup, Stop, Exit, Error |
+| `VIs/Controls/(Ctrl)AI_Settings.ctl` | Cluster (TypeDef) | Sample Rate (S/s), Samples per Channel, Chassis 1/2, Sync Terminal, TDMS Folder |
+| `VIs/Controls/(Ctrl)Ch_Config.ctl` | Cluster (TypeDef) | Name, Value, Alarm, High/Low Limit, Scale Min/Max, Save, Graph |
+| `VIs/Controls/(Ctrl)DAQ_Cmd.ctl` | Enum U16 (Strict) | Start, Read, Stop |
+| `VIs/Controls/(Ctrl)Log_Cmd.ctl` | Enum U16 (Strict) | Open, Write, Close |
+| `VIs/Instruments/(Instr)DAQ_Create_Tasks.vi` | VI | In: AI Settings (ctl, req) / Out: Task 1 (Master), Task 2 (Slave). 2x64ch AI current +-20 mA, cont. clock, master exports /Ch1/PFI, slave clock /Ch2/PFI; no Start. Sim-device run OK |
+| `VIs/Instruments/(Instr)DAQ_Read.vi` | VI | In: command (DAQ_Cmd), sample rate (1), Task 1/2, samples per channel / Out: Task 1/2 out, data (mA) [128 x N]. Start slave->master; Read timeout = N/rate+1 s; Stop always clears both |
+| `VIs/Instruments/(Instr)TDMS_Logger.vi` | VI (FGV, gRPC) | In: command (Log_Cmd), selected names (1), folder, sample rate, selected data / Out: file path. Open creates folder + AI_yyyymmdd_HHMMSS.tdms + SampleRate; Close always runs; auto error handling off |
+| `VIs/Sub_VIs/(SubVI)Scale_mA_to_EU.vi` | VI | In: data (mA) [128 x N], Ch Config [128] / Out: data (EU), latest (EU) [128]. EU = Min+(mA-4)/16*(Max-Min). Run-tested |
+| `VIs/Sub_VIs/(SubVI)Limit_Check.vi` | VI | In: latest (EU), Ch Config, blink phase / Out: Ch Config out (Value, Alarm), out of range [128]. Run-tested |
+| `VIs/Sub_VIs/(SubVI)Select_Channels.vi` | VI | In: data (EU), Ch Config, use Save (T) / Graph (F) / Out: selected data [M x N], selected names [M]. Run-tested |
+| `VIs/Sub_VIs/(SubVI)Acquire_Step.vi` | VI | In: Task 1 (0), blink (1), logging (2), log selection (3), Task 2 (5), AI Settings (7), Ch Config (9), graph notifier (13) / Out: Ch Config out (4), graph data (6), graph names (8). Read->Scale->Limit->Select->Notify, log in parallel |
+| `VIs/Sub_VIs/(SubVI)Settings_Dialog.vi` | VI (modal, events) | In: AI Settings (0) / Out: settings out (4), cancelled (6). OK coerces rate 1..10000, samples >= 10. Signal-tested |
+| `VIs/Sub_VIs/(SubVI)Graph_Popup.vi` | VI (non-modal, events) | In: sample rate (0). Notifier AI_Graph, 200 ms redraw; ends on Close/close box/notifier destroyed |
+| `VIs/Sub_VIs/(SubVI)Launch_Graph_Popup.vi` | VI | In: sample rate (0). Run VI if idle, else FP.Open Activate (no 2nd instance). Lifecycle-tested |
+| `VIs/Sub_VIs/(SubVI)Shutdown_Cleanup.vi` | VI | In: Task 1 (0), Task 2 (1), graph notifier (2), running (5), logging (7), release graph notifier (9) / Out: running out (4), logging out (6). Always runs; merges errors |
+| `VIs/Sub_VIs/(SubVI)Default_Settings.vi` | VI | Out: settings out (4) with TDMS Folder = project\Logs\Data. Run-tested |
+| `VIs/Test_VIs/(TestVI)TDMS_Logger.vi` | Test VI | Open->Write x2->Close in one run; error-in case. PASS |
+| `VIs/Test_VIs/(TestVI)Acquire_Chain.vi` | Test VI | Sim devices cDAQ1/cDAQ2: create->start->open->3x Acquire_Step->cleanup; 128 ch x 300 samples in TDMS. PASS |
+| `VIs/Test_VIs/(TestVI)Graph_Popup_Lifecycle.vi` | Test VI | Launch, relaunch (no error), state 2 while running, 1 after notifier destroy. PASS |
+| `VIs/Main.vi` | Top-level UI + SM | No pane. UI loop: Event Structure (6 buttons, Panel Close?, Channels Value Change -> AI_Cfg + Config Update at front, 250 ms timeout). SM loop: Dequeue 100 ms (timeout = Idle), 11 states, blink = tick mod 500 < 250. Exit: cleanup, destroy notifiers, release queue. 1562x940 px, coercion-dot clean. NOT run (infinite loop rule) |
